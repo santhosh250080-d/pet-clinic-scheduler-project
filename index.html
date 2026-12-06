@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Pet Clinic &amp; Vaccination Scheduler</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="min-h-screen">
+
+<header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+  <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-lg sm:text-xl font-bold">🐾 Pet Clinic &amp; Vaccination Scheduler</h1>
+      <p class="text-xs text-slate-500">Species-specific immunization portal (Dog, Cat &amp; Bird)</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btn-open-register" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-teal-700 text-white hover:bg-teal-800">+ Register Pet</button>
+    </div>
+  </div>
+  <nav class="max-w-7xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto">
+    <button data-tab="dashboard" class="tab-btn active whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600">Dashboard &amp; Pets</button>
+    <button data-tab="schedule" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600">Vaccination Schedule</button>
+    <button data-tab="alerts" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600">Alerts <span id="nav-alert-badge" class="ml-1 px-1.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">0</span></button>
+    <button data-tab="oop" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600">OOP Architecture</button>
+  </nav>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+  <section class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+    <div class="card p-4"><p class="text-xs text-slate-500">Registered Pets</p><p id="kpi-total-pets" class="text-2xl font-bold">0</p><p id="kpi-species-mix" class="text-[11px] text-slate-500"></p></div>
+    <div class="card p-4"><p class="text-xs text-slate-500">Completed Doses</p><p id="kpi-completed" class="text-2xl font-bold text-emerald-700">0</p></div>
+    <div class="card p-4"><p class="text-xs text-slate-500">Due Soon (≤14d)</p><p id="kpi-due-soon" class="text-2xl font-bold text-amber-600">0</p></div>
+    <div class="card p-4"><p class="text-xs text-slate-500">Overdue</p><p id="kpi-overdue" class="text-2xl font-bold text-rose-600">0</p></div>
+    <div class="card p-4 col-span-2 lg:col-span-1"><p class="text-xs text-slate-500">Est. Checkup Revenue</p><p id="kpi-revenue" class="text-2xl font-bold text-teal-700">Rs. 0</p></div>
+  </section>
+
+  <section id="tab-dashboard" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="card lg:col-span-2 p-4 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 class="font-bold">Registered Pets</h2>
+        <div class="flex gap-2">
+          <input id="search-pets" class="inp" placeholder="Search ID, name, owner..." />
+          <select id="filter-species" class="inp"><option value="ALL">All</option><option>Dog</option><option>Cat</option><option>Bird</option></select>
+        </div>
+      </div>
+      <div id="pet-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+    <div class="card p-4">
+      <h2 class="font-bold">Vaccination Status Overview</h2>
+      <div class="relative h-64 my-4"><canvas id="status-chart"></canvas></div>
+      <p class="text-xs text-slate-600 border-t pt-3">Reference date: <b id="ref-date"></b></p>
+    </div>
+  </section>
+
+  <section id="tab-schedule" class="hidden card p-4 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="font-bold">Species-Specific Vaccination Schedule</h2>
+      <select id="select-pet" class="inp" style="width:auto"></select>
+    </div>
+    <div id="pet-banner" class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm"></div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead><tr class="text-[11px] uppercase text-slate-500 bg-slate-50">
+          <th class="p-2">Vaccine</th><th class="p-2">Type</th><th class="p-2">Due</th><th class="p-2">Given</th><th class="p-2">Status</th><th class="p-2">Remarks</th><th class="p-2 text-right">Action</th>
+        </tr></thead>
+        <tbody id="schedule-body" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tab-alerts" class="hidden card p-4 space-y-3">
+    <h2 class="font-bold">Overdue &amp; Due-Soon Alerts</h2>
+    <div id="alerts" class="space-y-3"></div>
+  </section>
+
+  <section id="tab-oop" class="hidden card p-5 space-y-4">
+    <h2 class="font-bold">System Architecture &amp; OOP Model</h2>
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-slate-600">
+      <div class="p-4 rounded-xl border bg-slate-50"><b class="text-slate-900">Pet (abstract)</b><br>Encapsulates id, name, DOB, weight, owner, schedule. Abstract <code>getVaccineProtocol()</code> and <code>calculateCheckupFee()</code>.</div>
+      <div class="p-4 rounded-xl border bg-slate-50"><b class="text-slate-900">Dog extends Pet</b><br>Fee Rs. 500 (+150 if &gt;25 kg). DHPPiL, Anti-Rabies, Bordetella, Coronavirus.</div>
+      <div class="p-4 rounded-xl border bg-slate-50"><b class="text-slate-900">Cat extends Pet</b><br>Fee Rs. 400 indoor / 480 outdoor. FVRCP, Anti-Rabies, FeLV.</div>
+      <div class="p-4 rounded-xl border bg-slate-50"><b class="text-slate-900">Bird extends Pet</b><br>Fee Rs. 350. Polyomavirus, Pacheco's, Avian Pox (single dose).</div>
+      <div class="p-4 rounded-xl border bg-slate-50"><b class="text-slate-900">Scheduling</b><br>Booster auto-generated on administration. States: COMPLETED, DUE_SOON, OVERDUE, UPCOMING.</div>
+      <div class="p-4 rounded-xl border bg-slate-50"><b class="text-slate-900">Validation</b><br>Non-empty fields, unique Pet IDs, past birth dates, positive weights.</div>
+    </div>
+  </section>
+</main>
+
+<!-- Register modal -->
+<div id="modal-register" class="fixed inset-0 z-40 hidden items-center justify-center p-4 backdrop">
+  <form id="form-register" class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 max-h-[90vh] overflow-y-auto">
+    <h3 class="font-bold text-base">Register New Pet</h3>
+    <div id="reg-error" class="hidden p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700 font-medium"></div>
+    <div class="grid grid-cols-2 gap-3">
+      <label class="text-xs font-semibold">Species<select id="reg-species" class="inp"><option>Dog</option><option>Cat</option><option>Bird</option></select></label>
+      <label class="text-xs font-semibold">Pet ID<input id="reg-id" class="inp" placeholder="PET-104" required></label>
+      <label class="text-xs font-semibold">Pet Name<input id="reg-name" class="inp" required></label>
+      <label class="text-xs font-semibold">Date of Birth<input id="reg-dob" type="date" class="inp" required></label>
+      <label class="text-xs font-semibold">Weight (kg)<input id="reg-weight" type="number" step="0.01" min="0.01" class="inp" required></label>
+      <label class="text-xs font-semibold">Owner Name<input id="reg-owner" class="inp" required></label>
+      <label class="text-xs font-semibold col-span-2">Phone<input id="reg-phone" class="inp"></label>
+      <label class="text-xs font-semibold"><span id="reg-extra-label">Breed</span><input id="reg-extra" class="inp"></label>
+      <label class="text-xs font-medium flex items-end gap-2 pb-2"><input id="reg-flag" type="checkbox" checked><span id="reg-flag-label">Outdoor Active</span></label>
+    </div>
+    <div class="flex justify-end gap-2 pt-3 border-t">
+      <button type="button" id="btn-cancel-register" class="px-4 py-2 text-sm rounded-lg border border-slate-300">Cancel</button>
+      <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-lg bg-teal-700 text-white">Register &amp; Generate Schedule</button>
+    </div>
+  </form>
+</div>
+
+<!-- Vaccine modal -->
+<div id="modal-vaccine" class="fixed inset-0 z-40 hidden items-center justify-center p-4 backdrop">
+  <form id="form-vaccine" class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3">
+    <h3 class="font-bold text-base">Record Vaccine Administration</h3>
+    <div class="p-3 rounded-lg bg-teal-50 border border-teal-200 text-xs text-teal-900"><b id="vac-pet"></b><br><span id="vac-name"></span></div>
+    <label class="text-xs font-semibold block">Administered Date<input id="vac-date" type="date" class="inp" required></label>
+    <label class="text-xs font-semibold block">Vet Remarks<input id="vac-remarks" class="inp" placeholder="e.g. No reaction"></label>
+    <div class="flex justify-end gap-2 pt-3 border-t">
+      <button type="button" id="btn-cancel-vaccine" class="px-4 py-2 text-sm rounded-lg border border-slate-300">Cancel</button>
+      <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-lg bg-teal-700 text-white">Save &amp; Schedule Booster</button>
+    </div>
+  </form>
+</div>
+
+<div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg"></div>
+
+<script src="js/app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/cloud.js"></script>
+</body>
+</html>
